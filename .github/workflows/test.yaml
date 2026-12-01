@@ -60,7 +60,8 @@ jobs:
         if: ${{ always() && runner.os == 'Windows' }}
         shell: pwsh
         run: |
-          Get-EventLog -LogName Application -Source Multipass -ErrorAction SilentlyContinue > "${{ runner.temp }}/multipassd.log"
+          sc.exe query Multipass | Out-File -FilePath "${{ runner.temp }}/multipassd.log"
+          Get-EventLog -LogName Application -Source Multipass -ErrorAction SilentlyContinue | Format-List TimeGenerated, EntryType, Message | Out-String -Width 4096 >> "${{ runner.temp }}/multipassd.log"
       - name: Upload multipass log
         if: ${{ always()  }}
         uses: actions/upload-artifact@v4
