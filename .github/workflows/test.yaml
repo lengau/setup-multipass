@@ -61,8 +61,9 @@ jobs:
         shell: pwsh
         run: |
           sc.exe query Multipass | Out-File -FilePath "${{ runner.temp }}/multipassd.log"
-          Get-WindowsFeature *Hyper-V* -ErrorAction SilentlyContinue | Out-File -Append -FilePath "${{ runner.temp }}/multipassd.log"
-          Get-Service vmms -ErrorAction SilentlyContinue | Out-File -Append -FilePath "${{ runner.temp }}/multipassd.log"
+          Get-VMSwitch -ErrorAction SilentlyContinue | Out-File -Append -FilePath "${{ runner.temp }}/multipassd.log"
+          Get-NetAdapter -IncludeHidden -ErrorAction SilentlyContinue | Select-Object Name, InterfaceDescription, Status | Out-File -Append -FilePath "${{ runner.temp }}/multipassd.log"
+          Get-Service SharedAccess -ErrorAction SilentlyContinue | Out-File -Append -FilePath "${{ runner.temp }}/multipassd.log"
           if ((Get-Service Multipass -ErrorAction SilentlyContinue).Status -ne 'Running') {
             $p = Start-Process -FilePath "C:\Program Files\Multipass\bin\multipassd.exe" -ArgumentList "--verbosity", "debug" -RedirectStandardOutput "${{ runner.temp }}/mpd_out.txt" -RedirectStandardError "${{ runner.temp }}/mpd_err.txt" -PassThru
             Start-Sleep -Seconds 5
