@@ -47,6 +47,10 @@ runs:
         if (Test-Path $multipassBin) {
           Add-Content -Path $env:GITHUB_PATH -Value $multipassBin
         }
+        $svc = Get-Service -Name Multipass -ErrorAction SilentlyContinue
+        if ($svc -and $svc.Status -ne 'Running') {
+          Start-Service -Name Multipass
+        }
     - name: Wait for Multipass and update remotes
       if: ${{ inputs.wait == 'true' }}
       shell: bash

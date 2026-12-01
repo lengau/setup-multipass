@@ -61,6 +61,7 @@ jobs:
         shell: pwsh
         run: |
           sc.exe query Multipass | Out-File -FilePath "${{ runner.temp }}/multipassd.log"
+          Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V-All -ErrorAction SilentlyContinue | Out-File -Append -FilePath "${{ runner.temp }}/multipassd.log"
           Get-EventLog -LogName Application -Source Multipass -ErrorAction SilentlyContinue | Format-List TimeGenerated, EntryType, Message | Out-String -Width 4096 >> "${{ runner.temp }}/multipassd.log"
       - name: Upload multipass log
         if: ${{ always()  }}
