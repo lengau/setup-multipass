@@ -5,7 +5,7 @@ on:
     - cron: "0 0 * * 1"
   pull_request:
   push:
-    branch:
+    branches:
       - main
 
   # Allows triggering the workflow manually from the Actions tab
@@ -44,7 +44,7 @@ jobs:
         run: |
           multipass list
           multipass launch --name testy noble
-          multipass exec testy -- cat /etc/os-release
+          MSYS_NO_PATHCONV=1 multipass exec testy -- cat /etc/os-release
           multipass delete --purge testy
           multipass list
       - name: Collect multipass log (Linux)
@@ -60,8 +60,7 @@ jobs:
         if: ${{ always() && runner.os == 'Windows' }}
         shell: pwsh
         run: |
-          Get-EventLog -LogName 'Windows Logs/Application' -Source Multipass > ${{ runner.temp }}/multipassd.log
-          sudo chown "${USER}" ${{ runner.temp }}/multipassd.log
+          Get-EventLog -LogName Application -Source Multipass -ErrorAction SilentlyContinue > "${{ runner.temp }}/multipassd.log"
       - name: Upload multipass log
         if: ${{ always()  }}
         uses: actions/upload-artifact@v4
