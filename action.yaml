@@ -1,5 +1,8 @@
 name: Setup Multipass
 description: Set up Multipass on a GitHub runner
+branding:
+  icon: server
+  color: orange
 inputs:
   wait:
     description: Wait for Multipass to complete install and startup
@@ -17,6 +20,10 @@ inputs:
     description: Update Multipass image remotes after startup
     required: false
     default: 'true'
+outputs:
+  version:
+    description: Installed Multipass version
+    value: ${{ steps.get-version.outputs.version }}
 
 runs:
   using: "composite"
@@ -139,3 +146,9 @@ runs:
           sleep 1
           elapsed=$((elapsed + 1))
         done
+    - name: Record Multipass version
+      id: get-version
+      shell: bash
+      run: |
+        version=$(multipass version | awk 'NR==1 {print $2}')
+        echo "version=${version}" >> "$GITHUB_OUTPUT"
