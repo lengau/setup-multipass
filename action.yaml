@@ -8,10 +8,6 @@ inputs:
     description: Wait for Multipass to complete install and startup
     required: false
     default: 'true'
-  version:
-    description: Multipass snap channel (Linux) to install
-    required: false
-    default: ''
   driver:
     description: Multipass virtualization driver to configure (e.g., qemu, lxd, hyperv)
     required: false
@@ -31,15 +27,9 @@ runs:
     - name: Install Multipass (Linux)
       if: ${{ runner.os == 'Linux' }}
       shell: bash
-      env:
-        INPUT_VERSION: ${{ inputs.version }}
       run: |
         if ! snap list multipass >/dev/null 2>&1; then
-          if [ -n "$INPUT_VERSION" ]; then
-            sudo snap install multipass --channel "$INPUT_VERSION"
-          else
-            sudo snap install multipass
-          fi
+          sudo snap install multipass
         fi
         socket="/var/snap/multipass/common/multipass_socket"
         timeout=30
@@ -98,13 +88,6 @@ runs:
           echo "Updating multipass remotes..."
           multipass find --force-update
         fi
-    - name: Configure Multipass driver
-      if: ${{ inputs.driver != '' }}
-      shell: bash
-      env:
-        INPUT_DRIVER: ${{ inputs.driver }}
-      run: |
-        multipass set local.driver="$INPUT_DRIVER"
     - if: ${{ runner.os == 'macOS' }}
       name: Configure runner to run multipass as root
       # Workaround for https://github.com/canonical/multipass/issues/4588
@@ -142,6 +125,28 @@ runs:
             echo "::error::Timed out waiting for Multipass daemon after macOS auth setup (${timeout}s)"
             multipass list || true
             exit 1
+          fi
+          sleep 1
+          elapsed=$((elapsed + 1))
+        done
+    - name: Configure Multipass driver
+      if: ${{ inputs.driver != '' }}
+      shell: bash
+      env:
+        INPUT_DRIVER: ${{ inputs.driver }}
+      run: |
+        multipass set local.driver="$INPUT_DRIVER"
+        timeout=60
+        elapsed=0
+        socket="/var/snap/multipass/common/multipass_socket"
+        while ! multipass list >/dev/null 2>&1; do
+          if [ "$elapsed" -ge "$timeout" ]; then
+            echo "::error::Timed out waiting for Multipass daemon after setting driver (${timeout}s)"
+            multipass list || true
+            exit 1
+          fi
+          if [ "${RUNNER_OS:-}" = "Linux" ] && [ -S "$socket" ]; then
+            sudo chown "${USER}:$(id -gn)" "$socket" 2>/dev/null || true
           fi
           sleep 1
           elapsed=$((elapsed + 1))
