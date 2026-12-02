@@ -18,14 +18,16 @@ on:
         default: false
 
 jobs:
-  ssh:
+  test:
     strategy:
       fail-fast: false
       matrix:
         os:
           - macos-15-intel
+          - macos-26-intel
           - ubuntu-22.04
           - ubuntu-24.04
+          - ubuntu-26.04
           - windows-2025
     runs-on: ${{ matrix.os }}
     steps:
