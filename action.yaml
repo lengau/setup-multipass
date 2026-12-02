@@ -28,6 +28,8 @@ runs:
       if: ${{ runner.os == 'Linux' }}
       shell: bash
       run: |
+        echo "::group::Install Multipass (snap)"
+        trap 'echo "::endgroup::"' EXIT
         if ! snap list multipass >/dev/null 2>&1; then
           sudo snap install multipass
         fi
@@ -47,24 +49,31 @@ runs:
       if: ${{ runner.os == 'macOS' }}
       shell: bash
       run: |
+        echo "::group::Install Multipass (Homebrew)"
+        trap 'echo "::endgroup::"' EXIT
         brew install --cask multipass
     - name: Install Multipass (Windows)
       if: ${{ runner.os == 'Windows' }}
       shell: pwsh
       run: |
-        $msiPath = Join-Path $env:RUNNER_TEMP "multipass.msi"
-        curl.exe --fail --retry 3 -L -o $msiPath https://canonical.com/multipass/download/windows
-        $proc = Start-Process msiexec.exe -Wait -PassThru -ArgumentList '/i', $msiPath, '/quiet', '/norestart'
-        if ($proc.ExitCode -ne 0 -and $proc.ExitCode -ne 3010) {
-          throw "msiexec failed with exit code $($proc.ExitCode)"
-        }
-        $multipassBin = "C:\Program Files\Multipass\bin"
-        if (Test-Path $multipassBin) {
-          Add-Content -Path $env:GITHUB_PATH -Value $multipassBin
-        }
-        $svc = Get-Service -Name Multipass -ErrorAction SilentlyContinue
-        if ($svc -and $svc.Status -ne 'Running') {
-          Start-Service -Name Multipass
+        Write-Output "::group::Install Multipass (MSI)"
+        try {
+          $msiPath = Join-Path $env:RUNNER_TEMP "multipass.msi"
+          curl.exe -sS --fail --retry 3 -L -o $msiPath https://canonical.com/multipass/download/windows
+          $proc = Start-Process msiexec.exe -Wait -PassThru -ArgumentList '/i', $msiPath, '/quiet', '/norestart'
+          if ($proc.ExitCode -ne 0 -and $proc.ExitCode -ne 3010) {
+            throw "msiexec failed with exit code $($proc.ExitCode)"
+          }
+          $multipassBin = "C:\Program Files\Multipass\bin"
+          if (Test-Path $multipassBin) {
+            Add-Content -Path $env:GITHUB_PATH -Value $multipassBin
+          }
+          $svc = Get-Service -Name Multipass -ErrorAction SilentlyContinue
+          if ($svc -and $svc.Status -ne 'Running') {
+            Start-Service -Name Multipass
+          }
+        } finally {
+          Write-Output "::endgroup::"
         }
     - name: Wait for Multipass and update remotes
       if: ${{ inputs.wait == 'true' }}
@@ -85,7 +94,8 @@ runs:
           elapsed=$((elapsed + 1))
         done
         if [ "$INPUT_UPDATE_REMOTES" = "true" ]; then
-          echo "Updating multipass remotes..."
+          echo "::group::Update Multipass remotes"
+          trap 'echo "::endgroup::"' EXIT
           multipass find --force-update
         fi
     - if: ${{ runner.os == 'macOS' }}
@@ -93,6 +103,8 @@ runs:
       # Workaround for https://github.com/canonical/multipass/issues/4588
       shell: bash
       run: |
+        echo "::group::Configure macOS root wrapper"
+        trap 'echo "::endgroup::"' EXIT
         multipass_passphrase=$(uuidgen)
         timeout=60
         elapsed=0
