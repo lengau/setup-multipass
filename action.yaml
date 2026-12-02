@@ -8,10 +8,6 @@ inputs:
     description: Wait for Multipass to complete install and startup
     required: false
     default: 'true'
-  version:
-    description: Multipass snap channel (Linux) to install
-    required: false
-    default: ''
   driver:
     description: Multipass virtualization driver to configure (e.g., qemu, lxd, hyperv)
     required: false
@@ -31,15 +27,9 @@ runs:
     - name: Install Multipass (Linux)
       if: ${{ runner.os == 'Linux' }}
       shell: bash
-      env:
-        INPUT_VERSION: ${{ inputs.version }}
       run: |
         if ! snap list multipass >/dev/null 2>&1; then
-          if [ -n "$INPUT_VERSION" ]; then
-            sudo snap install multipass --channel "$INPUT_VERSION"
-          else
-            sudo snap install multipass
-          fi
+          sudo snap install multipass
         fi
         socket="/var/snap/multipass/common/multipass_socket"
         timeout=30
