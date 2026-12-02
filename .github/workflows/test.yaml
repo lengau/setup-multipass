@@ -34,6 +34,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
       - name: Run action
+        id: multipass
         uses: ./
       - name: Enable ssh access
         uses: mxschmitt/action-tmate@v3
@@ -43,6 +44,8 @@ jobs:
       - name: Test multipass
         shell: bash
         run: |
+          test -n "${{ steps.multipass.outputs.version }}"
+          echo "Multipass version: ${{ steps.multipass.outputs.version }}"
           multipass list
           multipass launch --name testy noble
           MSYS_NO_PATHCONV=1 multipass exec testy -- cat /etc/os-release
@@ -69,3 +72,33 @@ jobs:
         with:
           name: multipass-log-${{ matrix.os }}-${{ job.check_run_id }}
           path: ${{ runner.temp }}/multipassd.log
+
+  test-inputs:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            driver: qemu
+          - os: macos-15-intel
+            driver: qemu
+          - os: windows-2025
+            driver: hyperv
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+      - name: Run action with explicit inputs
+        id: multipass
+        uses: ./
+        with:
+          wait: true
+          driver: ${{ matrix.driver }}
+          update-remotes: false
+      - name: Verify inputs and outputs
+        shell: bash
+        run: |
+          test -n "${{ steps.multipass.outputs.version }}"
+          echo "Multipass version: ${{ steps.multipass.outputs.version }}"
+          test "$(multipass get local.driver)" = "${{ matrix.driver }}"
+          multipass list
